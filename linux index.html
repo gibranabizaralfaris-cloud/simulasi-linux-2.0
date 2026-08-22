@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linux Simulator</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+    font-family:Arial,Helvetica,sans-serif;
+    user-select:none;
+}
+
+body{
+    overflow:hidden;
+    background:#111;
+}
+
+#desktop{
+    width:100vw;
+    height:100vh;
+    position:relative;
+    background:
+        radial-gradient(circle at 50% 35%,rgba(70,120,190,.45),transparent 35%),
+        linear-gradient(135deg,#10233b,#172f50 45%,#09121f);
+    color:white;
+}
+
+/* TOP BAR */
+#topbar{
+    height:34px;
+    background:rgba(15,20,28,.94);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 12px;
+    position:absolute;
+    top:0;
+    left:0;
+    right:0;
+    z-index:1000;
+    font-size:13px;
+}
+
+.top-left,.top-right{
+    display:flex;
+    align-items:center;
+    gap:15px;
+}
+
+#activities{
+    cursor:pointer;
+    font-weight:bold;
+}
+
+#activities:hover{
+    color:#62b5ff;
+}
+
+#clock{
+    min-width:90px;
+    text-align:center;
+}
+
+/* DESKTOP ICONS */
+.icons{
+    position:absolute;
+    top:55px;
+    left:20px;
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+}
+
+.desktop-icon{
+    width:80px;
+    text-align:center;
+    cursor:pointer;
+    padding:7px 3px;
+    border-radius:7px;
+}
+
+.desktop-icon:hover{
+    background:rgba(255,255,255,.15);
+}
+
+.icon-image{
+    font-size:42px;
+    display:block;
+    margin-bottom:5px;
+}
+
+.icon-name{
+    font-size:12px;
+    text-shadow:1px 1px 3px #000;
+}
+
+/* DOCK */
+#dock{
+    position:absolute;
+    bottom:10px;
+    left:50%;
+    transform:translateX(-50%);
+    height:65px;
+    padding:8px 13px;
+    border-radius:17px;
+    background:rgba(25,30,38,.9);
+    border:1px solid rgba(255,255,255,.16);
+    display:flex;
+    align-items:center;
+    gap:9px;
+    z-index:900;
+    box-shadow:0 5px 30px rgba(0,0,0,.5);
+}
+
+.dock-app{
+    width:48px;
+    height:48px;
+    border-radius:12px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:27px;
+    cursor:pointer;
+    transition:.15s;
+}
+
+.dock-app:hover{
+    transform:translateY(-7px) scale(1.1);
+    background:rgba(255,255,255,.15);
+}
+
+.dock-line{
+    width:1px;
+    height:42px;
+    background:#777;
+    margin:0 4px;
+}
+
+/* WINDOWS */
+.window{
+    position:absolute;
+    width:650px;
+    height:430px;
+    left:50%;
+    top:50%;
+    transform:translate(-50%,-50%);
+    background:#20242b;
+    border:1px solid #555;
+    border-radius:9px;
+    overflow:hidden;
+    box-shadow:0 20px 60px rgba(0,0,0,.65);
+    display:none;
+    z-index:500;
+}
+
+.window.active{
+    display:block;
+}
+
+.titlebar{
+    height:38px;
+    background:#292e36;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 10px 0 15px;
+    border-bottom:1px solid #444;
+    cursor:move;
+}
+
+.title{
+    font-size:14px;
+    font-weight:bold;
+}
+
+.buttons{
+    display:flex;
+    gap:7px;
+}
+
+.win-btn{
+    width:28px;
+    height:25px;
+    border:0;
+    border-radius:5px;
+    background:#3b414a;
+    color:white;
+    cursor:pointer;
+}
+
+.win-btn:hover{
+    background:#505761;
+}
+
+.close:hover{
+    background:#d64545;
+}
+
+/* TERMINAL */
+.terminal{
+    height:calc(100% - 38px);
+    background:#090b0e;
+    color:#ddd;
+    padding:14px;
+    font-family:Consolas,monospace;
+    font-size:14px;
+    overflow:auto;
+}
+
+.term-line{
+    margin-bottom:7px;
+    white-space:pre-wrap;
+}
+
+.term-green{
+    color:#67e480;
+}
+
+.term-blue{
+    color:#5daeff;
+}
+
+#terminalInput{
+    background:transparent;
+    border:0;
+    outline:none;
+    color:white;
+    font-family:Consolas,monospace;
+    font-size:14px;
+    width:80%;
+}
+
+/* FILE MANAGER */
+.file-manager{
+    height:calc(100% - 38px);
+    display:flex;
+    background:#1d2127;
+}
+
+.sidebar{
+    width:170px;
+    background:#171a1f;
+    padding:12px 8px;
+    border-right:1px solid #3a3e44;
+}
+
+.side-item{
+    padding:10px;
+    border-radius:6px;
+    cursor:pointer;
+    margin-bottom:3px;
+}
+
+.side-item:hover,
+.side-item.selected{
+    background:#303740;
+}
+
+.files{
+    flex:1;
+    padding:20px;
+    display:flex;
+    flex-wrap:wrap;
+    align-content:flex-start;
+    gap:25px;
+}
+
+.file{
+    width:80px;
+    text-align:center;
+    cursor:pointer;
+    padding:8px;
+    border-radius:7px;
+}
+
+.file:hover{
+    background:#333a44;
+}
+
+.file span{
+    display:block;
+    font-size:39px;
+    margin-bottom:5px;
+}
+
+.file small{
+    color:#ddd;
+}
+
+/* TEXT EDITOR */
+.editor{
+    height:calc(100% - 38px);
+    background:#17191d;
+    display:flex;
+    flex-direction:column;
+}
+
+.editor-toolbar{
+    height:40px;
+    background:#252930;
+    padding:6px;
+}
+
+.editor-toolbar button{
+    background:#3a4049;
+    color:white;
+    border:0;
+    border-radius:5px;
+    padding:7px 14px;
+    cursor:pointer;
+}
+
+#editorText{
+    flex:1;
+    resize:none;
+    border:0;
+    outline:none;
+    background:#101216;
+    color:#ddd;
+    padding:15px;
+    font-family:Consolas,monospace;
+    font-size:14px;
+}
+
+/* BROWSER */
+.browser{
+    height:calc(100% - 38px);
+    background:#f1f3f5;
+    color:#222;
+}
+
+.browser-toolbar{
+    height:45px;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    padding:7px;
+    background:#dddfe2;
+}
+
+.browser-toolbar button{
+    border:0;
+    background:#fff;
+    width:30px;
+    height:30px;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+#address{
+    flex:1;
+    height:30px;
+    border:1px solid #aaa;
+    border-radius:15px;
+    padding:0 14px;
+}
+
+.browser-page{
+    height:calc(100% - 45px);
+    background:white;
+    padding:40px;
+    text-align:center;
+}
+
+.browser-page h1{
+    color:#24292f;
+    font-size:34px;
+    margin:20px;
+}
+
+.browser-page p{
+    color:#555;
+    font-size:16px;
+}
+
+/* SETTINGS */
+.settings{
+    height:calc(100% - 38px);
+    display:flex;
+    background:#f0f2f5;
+    color:#222;
+}
+
+.settings-side{
+    width:180px;
+    background:#e2e5e9;
+    padding:15px;
+}
+
+.setting-item{
+    padding:11px;
+    border-radius:7px;
+    cursor:pointer;
+}
+
+.setting-item:hover{
+    background:#d0d4d9;
+}
+
+.settings-content{
+    padding:25px;
+    flex:1;
+}
+
+.setting-card{
+    background:white;
+    border-radius:10px;
+    padding:18px;
+    margin:10px 0;
+    box-shadow:0 2px 8px rgba(0,0,0,.08);
+}
+
+/* APP MENU */
+#appMenu{
+    position:absolute;
+    left:10px;
+    bottom:82px;
+    width:390px;
+    height:450px;
+    background:rgba(30,34,40,.97);
+    border:1px solid #555;
+    border-radius:13px;
+    display:none;
+    z-index:1100;
+    padding:15px;
+    box-shadow:0 20px 50px rgba(0,0,0,.6);
+}
+
+#appMenu.show{
+    display:block;
+}
+
+.menu-search{
+    width:100%;
+    padding:11px 15px;
+    border:1px solid #555;
+    border-radius:8px;
+    background:#171a1f;
+    color:white;
+    outline:none;
+    margin-bottom:15px;
+}
+
+.app-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:10px;
+}
+
+.menu-app{
+    padding:12px 5px;
+    border-radius:8px;
+    text-align:center;
+    cursor:pointer;
+}
+
+.menu-app:hover{
+    background:#3a414a;
+}
+
+.menu-app div{
+    font-size:30px;
+    margin-bottom:5px;
+}
+
+.menu-app small{
+    font-size:11px;
+}
+
+/* NOTIFICATION */
+#notification{
+    position:absolute;
+    top:50px;
+    right:15px;
+    width:260px;
+    padding:15px;
+    background:#292e36;
+    border:1px solid #555;
+    border-radius:9px;
+    display:none;
+    z-index:2000;
+    box-shadow:0 10px 30px rgba(0,0,0,.5);
+}
+
+/* SHUTDOWN */
+#shutdownScreen{
+    position:absolute;
+    inset:0;
+    background:#080a0d;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    z-index:9999;
+}
+
+#shutdownScreen h1{
+    font-size:40px;
+    margin-bottom:15px;
+}
+
+#shutdownScreen button{
+    margin-top:20px;
+    padding:10px 20px;
+    border:0;
+    border-radius:7px;
+    cursor:pointer;
+}
+
+/* RESPONSIVE */
+@media(max-width:750px){
+    .window{
+        width:95vw;
+        height:70vh;
+    }
+
+    #appMenu{
+        width:calc(100vw - 20px);
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div id="desktop">
+
+    <!-- TOP BAR -->
+    <div id="topbar">
+        <div class="top-left">
+            <span id="activities">☰ Activities</span>
+            <span>Linux Simulator</span>
+        </div>
+
+        <div class="top-right">
+            <span>🔊</span>
+            <span>📶</span>
+            <span>🔋</span>
+            <span id="clock">00:00</span>
+        </div>
+    </div>
+
+    <!-- DESKTOP ICONS -->
+    <div class="icons">
+
+        <div class="desktop-icon" onclick="openWindow('files')">
+            <span class="icon-image">📁</span>
+            <span class="icon-name">Home</span>
+        </div>
+
+        <div class="desktop-icon" onclick="openWindow('terminal')">
+            <span class="icon-image">💻</span>
+            <span class="icon-name">Terminal</span>
+        </div>
+
+        <div class="desktop-icon" onclick="openWindow('editor')">
+            <span class="icon-image">📝</span>
+            <span class="icon-name">Text Editor</span>
+        </div>
+
+        <div class="desktop-icon" onclick="openWindow('browser')">
+            <span class="icon-image">🌐</span>
+            <span class="icon-name">Browser</span>
+        </div>
+
+    </div>
+
+    <!-- FILE MANAGER -->
+    <div class="window" id="files">
+
+        <div class="titlebar">
+            <span class="title">📁 File Manager</span>
+
+            <div class="buttons">
+                <button class="win-btn" onclick="minimize('files')">−</button>
+                <button class="win-btn" onclick="maximize('files')">□</button>
+                <button class="win-btn close" onclick="closeWindow('files')">×</button>
+            </div>
+        </div>
+
+        <div class="file-manager">
+
+            <div class="sidebar">
+
+                <div class="side-item selected">🏠 Home</div>
+                <div class="side-item">📁 Documents</div>
+                <div class="side-item">🖼️ Pictures</div>
+                <div class="side-item">🎵 Music</div>
+                <div class="side-item">🎬 Videos</div>
+                <div class="side-item">⬇️ Downloads</div>
+
+            </div>
+
+            <div class="files">
+
+                <div class="file">
+                    <span>📁</span>
+                    <small>Documents</small>
+                </div>
+
+                <div class="file">
+                    <span>📁</span>
+                    <small>Downloads</small>
+                </div>
+
+                <div class="file">
+                    <span>📁</span>
+                    <small>Pictures</small>
+                </div>
+
+                <div class="file">
+                    <span>📁</span>
+                    <small>Music</small>
+                </div>
+
+                <div class="file">
+                    <span>📄</span>
+                    <small>README.txt</small>
+                </div>
+
+                <div class="file">
+                    <span>⚙️</span>
+                    <small>config.conf</small>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- TERMINAL -->
+    <div class="window" id="terminal">
+
+        <div class="titlebar">
+            <span class="title">💻 Terminal</span>
+
+            <div class="buttons">
+                <button class="win-btn" onclick="minimize('terminal')">−</button>
+                <button class="win-btn" onclick="maximize('terminal')">□</button>
+                <button class="win-btn close" onclick="closeWindow('terminal')">×</button>
+            </div>
+        </div>
+
+        <div class="terminal" id="terminalBody">
+
+            <div class="term-line term-green">
+                Linux Simulator Terminal
+            </div>
+
+            <div class="term-line">
+                Ketik "help" untuk melihat perintah.
+            </div>
+
+            <div class="term-line">
+                user@linux:~$ 
+                <input id="terminalInput" autocomplete="off">
+            </div>
+
+        </div>
+    </div>
+
+    <!-- TEXT EDITOR -->
+    <div class="window" id="editor">
+
+        <div class="titlebar">
+            <span class="title">📝 Text Editor</span>
+
+            <div class="buttons">
+                <button class="win-btn" onclick="minimize('editor')">−</button>
+                <button class="win-btn" onclick="maximize('editor')">□</button>
+                <button class="win-btn close" onclick="closeWindow('editor')">×</button>
+            </div>
+        </div>
+
+        <div class="editor">
+
+            <div class="editor-toolbar">
+                <button onclick="saveText()">💾 Simpan</button>
+                <button onclick="clearText()">🗑️ Bersihkan</button>
+            </div>
+
+            <textarea id="editorText">Selamat datang di Linux Simulator!
+
+Kamu sedang menggunakan Text Editor.
+
+Coba tulis sesuatu di sini...</textarea>
+
+        </div>
+    </div>
+
+    <!-- BROWSER -->
+    <div class="window" id="browser">
+
+        <div class="titlebar">
+            <span class="title">🌐 Browser</span>
+
+            <div class="buttons">
+                <button class="win-btn" onclick="minimize('browser')">−</button>
+                <button class="win-btn" onclick="maximize('browser')">□</button>
+                <button class="win-btn close" onclick="closeWindow('browser')">×</button>
+            </div>
+        </div>
+
+        <div class="browser">
+
+            <div class="browser-toolbar">
+
+                <button onclick="browserBack()">←</button>
+                <button onclick="browserForward()">→</button>
+                <button onclick="browserReload()">⟳</button>
+
+                <input id="address"
+                       value="https://linux-simulator.local"
+                       onkeydown="browserGo(event)">
+
+            </div>
+
+            <div class="browser-page" id="browserPage">
+
+                <h1>🐧 Linux Simulator</h1>
+
+                <p>
+                    Selamat datang di browser simulasi Linux.
+                </p>
+
+                <p style="margin-top:20px">
+                    Ini bukan browser internet sungguhan,
+                    tetapi dapat mensimulasikan halaman.
+                </p>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="window" id="settings">
+
+        <div class="titlebar">
+
+            <span class="title">⚙️ Settings</span>
+
+            <div class="buttons">
+
+                <button class="win-btn"
+                        onclick="minimize('settings')">−</button>
+
+                <button class="win-btn"
+                        onclick="maximize('settings')">□</button>
+
+                <button class="win-btn close"
+                        onclick="closeWindow('settings')">×</button>
+
+            </div>
+
+        </div>
+
+        <div class="settings">
+
+            <div class="settings-side">
+
+                <div class="setting-item">🌐 Network</div>
+                <div class="setting-item">🖥️ Display</div>
+                <div class="setting-item">🔊 Sound</div>
+                <div class="setting-item">🖱️ Mouse</div>
+                <div class="setting-item">⌨️ Keyboard</div>
+                <div class="setting-item">ℹ️ About</div>
+
+            </div>
+
+            <div class="settings-content">
+
+                <h2>System Settings</h2>
+
+                <div class="setting-card">
+                    <h3>🖥️ Display</h3>
+                    <p>Resolusi simulasi: 1920 × 1080</p>
+                </div>
+
+                <div class="setting-card">
+                    <h3>🌐 Network</h3>
+                    <p>Connected — Linux Simulator Network</p>
+                </div>
+
+                <div class="setting-card">
+                    <h3>💻 System</h3>
+                    <p>Linux Simulator 1.0</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- APPLICATION MENU -->
+    <div id="appMenu">
+
+        <input class="menu-search"
+               id="menuSearch"
+               placeholder="🔍 Cari aplikasi..."
+               oninput="searchApps()">
+
+        <div class="app-grid" id="appGrid">
+
+            <div class="menu-app"
+                 data-name="Terminal"
+                 onclick="openWindow('terminal');toggleMenu()">
+                <div>💻</div>
+                <small>Terminal</small>
+            </div>
+
+            <div class="menu-app"
+                 data-name="File Manager"
+                 onclick="openWindow('files');toggleMenu()">
+                <div>📁</div>
+                <small>Files</small>
+            </div>
+
+            <div class="menu-app"
+                 data-name="Text Editor"
+                 onclick="openWindow('editor');toggleMenu()">
+                <div>📝</div>
+                <small>Text Editor</small>
+            </div>
+
+            <div class="menu-app"
+                 data-name="Browser"
+                 onclick="openWindow('browser');toggleMenu()">
+                <div>🌐</div>
+                <small>Browser</small>
+            </div>
+
+            <div class="menu-app"
+                 data-name="Settings"
+                 onclick="openWindow('settings');toggleMenu()">
+                <div>⚙️</div>
+                <small>Settings</small>
+            </div>
+
+            <div class="menu-app"
+                 data-name="Calculator"
+                 onclick="calculator()">
+                <div>🧮</div>
+                <small>Calculator</small>
+            </div>
+
+            <div class="menu-app"
+                 data-name="About"
+                 onclick="showNotification('Linux Simulator versi 1.0')">
+                <div>ℹ️</div>
+                <small>About</small>
+            </div>
+
+            <div class="menu-app"
+                 data-name="Power"
+                 onclick="shutdown()">
+                <div>⏻</div>
+                <small>Power</small>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- DOCK -->
+    <div id="dock">
+
+        <div class="dock-app"
+             onclick="toggleMenu()"
+             title="Applications">
+            🐧
+        </div>
+
+        <div class="dock-line"></div>
+
+        <div class="dock-app"
+             onclick="openWindow('files')"
+             title="Files">
+            📁
+        </div>
+
+        <div class="dock-app"
+             onclick="openWindow('terminal')"
+             title="Terminal">
+            💻
+        </div>
+
+        <div class="dock-app"
+             onclick="openWindow('editor')"
+             title="Text Editor">
+            📝
+        </div>
+
+        <div class="dock-app"
+             onclick="openWindow('browser')"
+             title="Browser">
+            🌐
+        </div>
+
+        <div class="dock-app"
+             onclick="openWindow('settings')"
+             title="Settings">
+            ⚙️
+        </div>
+
+        <div class="dock-line"></div>
+
+        <div class="dock-app"
+             onclick="shutdown()"
+             title="Power">
+            ⏻
+        </div>
+
+    </div>
+
+    <!-- NOTIFICATION -->
+    <div id="notification"></div>
+
+    <!-- SHUTDOWN -->
+    <div id="shutdownScreen">
+
+        <h1>🐧 Linux Simulator</h1>
+
+        <p id="shutdownText">
+            Sistem sedang dimatikan...
+        </p>
+
+        <button onclick="restartSystem()">
+            🔄 Nyalakan kembali
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+/* =========================
+   CLOCK
+========================= */
+
+function updateClock(){
+
+    const now = new Date();
+
+    let h = String(now.getHours()).padStart(2,"0");
+    let m = String(now.getMinutes()).padStart(2,"0");
+    let s = String(now.getSeconds()).padStart(2,"0");
+
+    document.getElementById("clock").textContent =
+        h + ":" + m + ":" + s;
+}
+
+setInterval(updateClock,1000);
+updateClock();
+
+
+/* =========================
+   WINDOW SYSTEM
+========================= */
+
+let zIndex = 600;
+
+function openWindow(id){
+
+    const win = document.getElementById(id);
+
+    if(!win) return;
+
+    win.classList.add("active");
+
+    zIndex++;
+    win.style.zIndex = zIndex;
+
+    if(id === "terminal"){
+        setTimeout(()=>{
+            document.getElementById("terminalInput").focus();
+        },100);
+    }
+}
+
+function closeWindow(id){
+
+    document.getElementById(id).classList.remove("active");
+}
+
+function minimize(id){
+
+    document.getElementById(id).classList.remove("active");
+}
+
+function maximize(id){
+
+    const win = document.getElementById(id);
+
+    if(win.dataset.maximized === "true"){
+
+        win.style.width = "650px";
+        win.style.height = "430px";
+        win.style.left = "50%";
+        win.style.top = "50%";
+        win.style.transform = "translate(-50%,-50%)";
+
+        win.dataset.maximized = "false";
+
+    }else{
+
+        win.style.width = "calc(100vw - 20px)";
+        win.style.height = "calc(100vh - 100px)";
+        win.style.left = "10px";
+        win.style.top = "45px";
+        win.style.transform = "none";
+
+        win.dataset.maximized = "true";
+    }
+
+    zIndex++;
+    win.style.zIndex = zIndex;
+}
+
+
+/* =========================
+   APP MENU
+========================= */
+
+function toggleMenu(){
+
+    document.getElementById("appMenu")
+        .classList.toggle("show");
+
+}
+
+document.getElementById("activities")
+    .onclick = toggleMenu;
+
+
+function searchApps(){
+
+    const value =
+        document.getElementById("menuSearch")
+        .value
+        .toLowerCase();
+
+    document.querySelectorAll(".menu-app")
+        .forEach(app=>{
+
+            const name =
+                app.dataset.name.toLowerCase();
+
+            app.style.display =
+                name.includes(value)
+                ? ""
+                : "none";
+
+        });
+}
+
+
+/* =========================
+   NOTIFICATION
+========================= */
+
+let notificationTimer;
+
+function showNotification(text){
+
+    const n =
+        document.getElementById("notification");
+
+    n.textContent = text;
+    n.style.display = "block";
+
+    clearTimeout(notificationTimer);
+
+    notificationTimer =
+        setTimeout(()=>{
+            n.style.display = "none";
+        },3000);
+}
+
+
+/* =========================
+   TERMINAL
+========================= */
+
+const terminalInput =
+    document.getElementById("terminalInput");
+
+terminalInput.addEventListener("keydown",function(e){
+
+    if(e.key !== "Enter") return;
+
+    const command =
+        terminalInput.value.trim();
+
+    const body =
+        document.getElementById("terminalBody");
+
+    const oldLine =
+        terminalInput.parentElement;
+
+    oldLine.innerHTML =
+        '<span class="term-green">user@linux:~$</span> '
+        + escapeHtml(command);
+
+    let output = "";
+
+    switch(command.toLowerCase()){
+
+        case "":
+
+            break;
+
+        case "help":
+
+            output =
+`Perintah yang tersedia:
+
+help       - menampilkan bantuan
+clear      - membersihkan terminal
+ls         - melihat file
+pwd        - melihat folder
+whoami     - melihat pengguna
+date       - melihat tanggal
+uname      - informasi sistem
+neofetch   - informasi Linux
+echo       - menampilkan teks
+about      - informasi simulator`;
+
+            break;
+
+        case "ls":
+
+            output =
+`Desktop
+Documents
+Downloads
+Music
+Pictures
+Videos
+README.txt`;
+
+            break;
+
+        case "pwd":
+
+            output = "/home/user";
+            break;
+
+        case "whoami":
+
+            output = "user";
+            break;
+
+        case "date":
+
+            output = new Date().toString();
+            break;
+
+        case "uname":
+
+            output = "Linux Simulator 1.0 x86_64";
+            break;
+
+        case "neofetch":
+
+            output =
+`       .--.
+      |o_o |
+      |:_/ |
+     //   \\ \\
+    (|     | )
+   /'\\_   _/'\\
+   \\___)=(___/
+
+OS: Linux Simulator
+Kernel: 6.1-simulator
+Shell: bash
+CPU: Virtual CPU
+Memory: 4 GB
+Resolution: 1920x1080`;
+
+            break;
+
+        case "clear":
+
+            body.innerHTML = "";
+            addTerminalPrompt();
+            return;
+
+        case "about":
+
+            output =
+"Linux Simulator dibuat menggunakan HTML, CSS, dan JavaScript.";
+
+            break;
+
+        default:
+
+            if(command.startsWith("echo ")){
+
+                output =
+                    command.substring(5);
+
+            }else{
+
+                output =
+                    "bash: " + command +
+                    ": command not found";
+
+            }
+
+    }
+
+    if(output){
+
+        const line =
+            document.createElement("div");
+
+        line.className = "term-line";
+        line.textContent = output;
+
+        body.appendChild(line);
+    }
+
+    addTerminalPrompt();
+
+    body.scrollTop = body.scrollHeight;
+
+});
+
+
+function addTerminalPrompt(){
+
+    const body =
+        document.getElementById("terminalBody");
+
+    const line =
+        document.createElement("div");
+
+    line.className = "term-line";
+
+    line.innerHTML =
+        '<span class="term-green">user@linux:~$</span> ';
+
+    const input =
+        document.createElement("input");
+
+    input.id = "terminalInput";
+    input.autocomplete = "off";
+
+    line.appendChild(input);
+
+    body.appendChild(line);
+
+    input.focus();
+
+    input.addEventListener("keydown",function(e){
+
+        if(e.key === "Enter"){
+
+            terminalCommand(input);
+        }
+
+    });
+
+}
+
+
+function terminalCommand(input){
+
+    const command =
+        input.value.trim();
+
+    const body =
+        document.getElementById("terminalBody");
+
+    input.disabled = true;
+
+    let output = "";
+
+    switch(command.toLowerCase()){
+
+        case "help":
+            output =
+`help
+clear
+ls
+pwd
+whoami
+date
+uname
+neofetch
+echo
+about`;
+            break;
+
+        case "ls":
+            output =
+"Desktop  Documents  Downloads  Music  Pictures  Videos  README.txt";
+            break;
+
+        case "pwd":
+            output = "/home/user";
+            break;
+
+        case "whoami":
+            output = "user";
+            break;
+
+        case "date":
+            output = new Date().toString();
+            break;
+
+        case "uname":
+            output = "Linux Simulator 1.0 x86_64";
+            break;
+
+        case "neofetch":
+            output =
+`Linux Simulator
+Kernel: 6.1-simulator
+Shell: bash
+CPU: Virtual CPU
+RAM: 4 GB`;
+            break;
+
+        case "clear":
+            body.innerHTML = "";
+            addTerminalPrompt();
+            return;
+
+        case "":
+            break;
+
+        default:
+
+            if(command.startsWith("echo ")){
+                output = command.substring(5);
+            }else{
+                output =
+                    "bash: " + command +
+                    ": command not found";
+            }
+    }
+
+    if(output){
+
+        const line =
+            document.createElement("div");
+
+        line.className = "term-line";
+        line.textContent = output;
+
+        body.appendChild(line);
+    }
+
+    addTerminalPrompt();
+
+    body.scrollTop = body.scrollHeight;
+}
+
+
+function escapeHtml(text){
+
+    const div =
+        document.createElement("div");
+
+    div.textContent = text;
+
+    return div.innerHTML;
+}
+
+
+/* =========================
+   TEXT EDITOR
+========================= */
+
+function saveText(){
+
+    const text =
+        document.getElementById("editorText").value;
+
+    localStorage.setItem(
+        "linuxEditorText",
+        text
+    );
+
+    showNotification("💾 Dokumen berhasil disimpan");
+}
+
+function clearText(){
+
+    document.getElementById("editorText").value = "";
+
+}
+
+const savedText =
+    localStorage.getItem("linuxEditorText");
+
+if(savedText !== null){
+
+    document.getElementById("editorText")
+        .value = savedText;
+}
+
+
+/* =========================
+   BROWSER
+========================= */
+
+function browserGo(e){
+
+    if(e.key !== "Enter") return;
+
+    const address =
+        document.getElementById("address").value;
+
+    const page =
+        document.getElementById("browserPage");
+
+    page.innerHTML = `
+        <h1>🌐 ${escapeHtml(address)}</h1>
+        <p>Halaman simulasi berhasil dibuka.</p>
+        <p style="margin-top:20px">
+        Browser ini hanya simulasi dan tidak membuka
+        internet sungguhan.
+        </p>
+    `;
+}
+
+function browserBack(){
+
+    showNotification("← Kembali");
+}
+
+function browserForward(){
+
+    showNotification("→ Maju");
+}
+
+function browserReload(){
+
+    showNotification("⟳ Halaman dimuat ulang");
+}
+
+
+/* =========================
+   CALCULATOR
+========================= */
+
+function calculator(){
+
+    const value =
+        prompt(
+            "Masukkan perhitungan, contoh: 12*5+3"
+        );
+
+    if(value === null) return;
+
+    try{
+
+        const result =
+            Function(
+                '"use strict";return (' +
+                value +
+                ')'
+            )();
+
+        showNotification(
+            "🧮 Hasil: " + result
+        );
+
+    }catch{
+
+        showNotification(
+            "❌ Perhitungan tidak valid"
+        );
+    }
+}
+
+
+/* =========================
+   POWER
+========================= */
+
+function shutdown(){
+
+    document.getElementById("appMenu")
+        .classList.remove("show");
+
+    document.getElementById("shutdownScreen")
+        .style.display = "flex";
+
+    document.getElementById("shutdownText")
+        .textContent =
+        "Sistem sedang dimatikan...";
+}
+
+function restartSystem(){
+
+    document.getElementById("shutdownScreen")
+        .style.display = "none";
+
+    showNotification(
+        "🐧 Linux Simulator berhasil dinyalakan kembali"
+    );
+}
+
+
+/* =========================
+   WINDOW CLICK FOCUS
+========================= */
+
+document.querySelectorAll(".window")
+    .forEach(win=>{
+
+        win.addEventListener("mousedown",()=>{
+
+            zIndex++;
+
+            win.style.zIndex = zIndex;
+
+        });
+
+    });
+
+
+/* =========================
+   SIMPLE DRAG WINDOWS
+========================= */
+
+document.querySelectorAll(".titlebar")
+    .forEach(bar=>{
+
+        let dragging = false;
+        let offsetX = 0;
+        let offsetY = 0;
+        let win;
+
+        bar.addEventListener("mousedown",function(e){
+
+            win = bar.parentElement;
+
+            if(win.dataset.maximized === "true")
+                return;
+
+            dragging = true;
+
+            const rect =
+                win.getBoundingClientRect();
+
+            offsetX =
+                e.clientX - rect.left;
+
+            offsetY =
+                e.clientY - rect.top;
+
+            zIndex++;
+
+            win.style.zIndex = zIndex;
+
+        });
+
+        document.addEventListener("mousemove",function(e){
+
+            if(!dragging || !win) return;
+
+            win.style.left =
+                (e.clientX - offsetX) + "px";
+
+            win.style.top =
+                (e.clientY - offsetY) + "px";
+
+            win.style.transform = "none";
+
+        });
+
+        document.addEventListener("mouseup",function(){
+
+            dragging = false;
+
+        });
+
+    });
+
+
+/* =========================
+   STARTUP
+========================= */
+
+setTimeout(()=>{
+
+    showNotification(
+        "🐧 Selamat datang di Linux Simulator!"
+    );
+
+},700);
+
+</script>
+
+</body>
+</html>
